@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Map Forge</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div id="homescreen" class="page">
+    <header class="home-topbar">
+      <h1>Map Forge</h1>
+    </header>
+    <main class="home-main">
+      <section class="home-hero">
+        <h2>Create &amp; Collaborate on 3D Maps</h2>
+        <p>Design terrain, build models, fork versions, and work together.</p>
+        <div class="new-map-form">
+          <input type="text" id="new-map-name" placeholder="Map name..." maxlength="40" />
+          <input type="text" id="new-map-creator" placeholder="Your name..." maxlength="24" />
+          <button id="btn-create-map">+ New Map</button>
+        </div>
+      </section>
+      <section class="home-maps">
+        <h3>Your Maps</h3>
+        <div id="map-list" class="map-list"></div>
+        <div id="map-list-empty" class="map-list-empty">No maps yet. Create one above!</div>
+      </section>
+    </main>
+  </div>
+
+  <div id="editor" class="page" hidden>
+    <div class="editor-chrome">
+      <header class="menubar">
+        <span class="menu-brand">Map Forge</span>
+        <span id="editor-map-name" class="menu-map-name"></span>
+        <div class="menu-tabs" id="menu-tabs">
+          <button class="menu-tab active" data-tab="terrain">Terrain</button>
+          <button class="menu-tab" data-tab="objects">Objects</button>
+          <button class="menu-tab" data-tab="play">Play</button>
+        </div>
+        <div class="menu-right">
+          <span id="grid-size-label" class="menu-status">Infinite</span>
+          <div class="menu-divider"></div>
+          <button id="btn-back-home" class="menu-icon" title="Back to maps">&#8592;</button>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="dock">
+          <div class="dock-group">
+            <button id="btn-undo" class="dock-btn" title="Undo (Ctrl+Z)">&#8630;</button>
+            <button id="btn-redo" class="dock-btn" title="Redo (Ctrl+Y)">&#8631;</button>
+          </div>
+          <div class="dock-sep"></div>
+          <div class="dock-group dock-tools">
+            <button id="btn-paint" class="dock-tool active" title="Paint cells">
+              <span class="dt-icon">&#9998;</span><span class="dt-text">Paint</span>
+            </button>
+            <button id="btn-fill" class="dock-tool" title="Flood fill area">
+              <span class="dt-icon">&#9632;</span><span class="dt-text">Fill</span>
+            </button>
+            <button id="btn-eraser" class="dock-tool" title="Erase">
+              <span class="dt-icon">&#10005;</span><span class="dt-text">Erase</span>
+            </button>
+            <button id="btn-rotate-cell" class="dock-tool" title="Rotate cell">
+              <span class="dt-icon">&#8635;</span><span class="dt-text">Rotate</span>
+            </button>
+            <button id="btn-clear" class="dock-tool dt-danger" title="Clear the whole map">
+              <span class="dt-icon">&#128465;</span><span class="dt-text">Clear</span>
+            </button>
+          </div>
+          <div class="dock-sep"></div>
+          <div class="dock-group dock-actions">
+            <button id="btn-customize" class="dock-action" title="Edit terrains in 3D">
+              <span class="da-icon">&#9881;</span>Customize
+            </button>
+            <button id="btn-characters" class="dock-action" title="Manage Characters">
+              <span class="da-icon">&#9823;</span>Characters
+            </button>
+          </div>
+          <div class="dock-sep"></div>
+          <div class="dock-group dock-floor">
+            <span class="dock-label">Floor</span>
+            <select id="floor-pick" class="dock-select" title="Switch floor"></select>
+            <button id="btn-floor-add" class="dock-btn-sm" title="Add new floor">+</button>
+            <button id="btn-floor-del" class="dock-btn-sm" title="Remove floor">&minus;</button>
+          </div>
+          <div class="dock-sep"></div>
+          <div class="dock-group dock-version">
+            <button id="btn-play" class="dock-action da-play" title="Play (P)">
+              <span class="da-icon">&#9654;</span>Play
+            </button>
+            <button id="btn-save" class="dock-action da-save" title="Save">Save</button>
+            <button id="btn-fork" class="dock-action da-fork" title="Fork">Fork</button>
+            <button id="btn-versions" class="dock-action" title="Version history">Versions</button>
+          </div>
+        </div>
+      </div>
+      <div class="palette-strip">
+        <div class="palette-scroll" id="palette"></div>
+      </div>
+    </div>
+
+    <main class="layout">
+      <section class="panel grid-panel">
+        <div class="grid-wrap" id="grid-wrap">
+          <div class="grid" id="grid"></div>
+        </div>
+        <button id="btn-center-2d" class="center-btn" title="Center view on content">&#8962;</button>
+        <div class="coord-hint" id="coord-hint">A1: grass</div>
+      </section>
+
+      <div class="resize-handle" id="resize-handle"></div>
+
+      <section class="panel view-panel">
+        <canvas id="view" tabindex="0"></canvas>
+        <button id="btn-center-3d" class="center-btn" title="Center camera on content">&#8962;</button>
+        <div class="view-tip">Drag to orbit &middot; scroll to zoom</div>
+        <div id="play-hud" class="play-hud" hidden>
+          <div class="hud-top">
+            <span class="hud-dot"></span>
+            <span class="hud-name">Character</span>
+          </div>
+          <div class="hud-keys">
+            <span><b>WASD</b> move</span>
+            <span><b>Shift</b> sprint</span>
+            <span><b>Space</b> jump</span>
+            <span><b>Drag</b> look</span>
+            <span><b>Esc</b> stop</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== BUILDER (FULLSCREEN) ==================== -->
+  <div class="modal" id="builder-modal" hidden>
+    <div class="bf">
+      <div class="bf-head">
+        <div class="bf-head-left">
+          <div class="bf-title">Terrain 3D Builder</div>
+          <div class="bf-mode-toggle">
+            <button id="btn-mode-translate" class="active" title="Move parts">Translate</button>
+            <button id="btn-mode-rotate" title="Rotate parts">Rotate</button>
+            <button id="btn-mode-scale" title="Scale parts">Scale</button>
+          </div>
+        </div>
+        <button id="builder-close" class="bf-close">&times;</button>
+      </div>
+      <div class="bf-body">
+        <div class="bf-left">
+          <div class="bf-section">
+            <div class="bf-section-head">
+              <span>Terrain</span>
+              <button id="builder-new-terrain" class="bf-add">+ New</button>
+            </div>
+            <div class="bf-terrain-select">
+              <select id="builder-terrain-pick"></select>
+            </div>
+          </div>
+          <div class="bf-section">
+            <div class="bf-section-head">
+              <span>Parts</span>
+            </div>
+            <div id="builder-parts-list" class="bf-parts-list"></div>
+            <div class="bf-parts-actions">
+              <button id="builder-add-part" class="bf-action-btn">+ Add Part</button>
+              <button id="builder-del-part" class="bf-action-btn danger">- Remove</button>
+            </div>
+          </div>
+          <div class="bf-section">
+            <div class="bf-section-head"><span>Properties</span></div>
+            <div id="builder-props" class="bf-props">
+              <div class="bf-prop-row">
+                <label>Color</label>
+                <input type="color" id="prop-color" />
+              </div>
+              <div class="bf-prop-row">
+                <label>Shape</label>
+                <select id="prop-shape"></select>
+              </div>
+              <div class="bf-prop-row">
+                <label>Opacity</label>
+                <input type="range" id="prop-opacity" min="0" max="1" step="0.05" value="1" />
+                <span id="prop-opacity-val">1</span>
+              </div>
+              <div class="bf-prop-row">
+                <label>Collide</label>
+                <label class="bf-toggle">
+                  <input type="checkbox" id="prop-collision" checked />
+                  <span class="bf-toggle-slider"></span>
+                </label>
+              </div>
+              <div class="bf-prop-row">
+                <label>Rough.</label>
+                <input type="range" id="prop-roughness" min="0" max="1" step="0.05" value="0.82" />
+                <span id="prop-roughness-val">0.82</span>
+              </div>
+              <div class="bf-prop-row">
+                <label>Metal.</label>
+                <input type="range" id="prop-metalness" min="0" max="1" step="0.05" value="0.05" />
+                <span id="prop-metalness-val">0.05</span>
+              </div>
+              <div class="bf-prop-row">
+                <label>Import</label>
+                <label class="file-label">
+                  <input type="file" id="prop-import" accept=".fbx,.glb,.gltf,.obj" hidden />
+                  <span class="file-btn">FBX / GLB / OBJ</span>
+                </label>
+              </div>
+              <div class="bf-prop-row">
+                <label>Imp. Scale</label>
+                <input type="number" id="prop-import-scale" class="prop-input" step="0.1" min="0.1" max="50" value="1.0" />
+              </div>
+              <div class="bf-prop-row" id="prop-part-type-row">
+                <label>Type</label>
+                <select id="prop-part-type" class="prop-input">
+                  <option value="terrain">Terrain</option>
+                  <option value="prop">Prop</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bf-viewport">
+          <canvas id="builder-canvas"></canvas>
+          <div class="bf-gizmo-hint">Click part to select &middot; Drag gizmo to move/rotate/scale</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHARACTER MANAGER (FULLSCREEN) ==================== -->
+  <div class="modal" id="char-manager-modal" hidden>
+    <div class="char-fs">
+      <div class="char-fs-head">
+        <div class="char-fs-title">Character Manager</div>
+        <button id="char-close" class="char-fs-close">&times;</button>
+      </div>
+      <div class="char-fs-body">
+        <div class="char-fs-left">
+          <div class="char-fs-section">
+            <div class="char-fs-section-head">
+              <span>Library</span>
+              <button id="char-new-btn" class="char-fs-add">+ New</button>
+            </div>
+            <div id="char-list" class="char-fs-list"></div>
+            <div class="char-fs-import">
+              <label class="file-label">
+                <input type="file" id="char-import" accept=".fbx,.glb,.gltf,.obj" hidden />
+                <span class="file-btn">Import FBX / GLB / OBJ</span>
+              </label>
+            </div>
+          </div>
+          <div class="char-fs-section">
+            <div class="char-fs-section-head"><span>Animations</span></div>
+            <div class="char-fs-anim-grid">
+              <div class="char-fs-anim-row"><span class="char-fs-anim-label">Idle</span><label class="file-label sm"><input type="file" class="anim-import-state" data-state="idle" accept=".fbx,.glb,.gltf" hidden /><span class="file-btn sm">Import</span></label><span class="anim-status" data-state="idle">none</span></div>
+              <div class="char-fs-anim-row"><span class="char-fs-anim-label">Walk</span><label class="file-label sm"><input type="file" class="anim-import-state" data-state="walk" accept=".fbx,.glb,.gltf" hidden /><span class="file-btn sm">Import</span></label><span class="anim-status" data-state="walk">none</span></div>
+              <div class="char-fs-anim-row"><span class="char-fs-anim-label">Run</span><label class="file-label sm"><input type="file" class="anim-import-state" data-state="run" accept=".fbx,.glb,.gltf" hidden /><span class="file-btn sm">Import</span></label><span class="anim-status" data-state="run">none</span></div>
+              <div class="char-fs-anim-row"><span class="char-fs-anim-label">Jump</span><label class="file-label sm"><input type="file" class="anim-import-state" data-state="jump" accept=".fbx,.glb,.gltf" hidden /><span class="file-btn sm">Import</span></label><span class="anim-status" data-state="jump">none</span></div>
+            </div>
+          </div>
+          <div class="char-fs-section">
+            <div class="char-fs-section-head"><span>Properties</span></div>
+            <div class="char-fs-props-grid">
+              <div class="char-fs-prop-row"><label>Rig Size</label><input type="number" id="prop-rigScale" class="prop-input" step="0.1" min="0.1" max="10" value="1.0" /></div>
+              <div class="char-fs-prop-row"><label>Walk Speed</label><input type="number" id="prop-walkSpeed" class="prop-input" step="0.1" min="0.1" max="50" value="4.2" /></div>
+              <div class="char-fs-prop-row"><label>Run Speed</label><input type="number" id="prop-runSpeed" class="prop-input" step="0.1" min="0.1" max="50" value="7.6" /></div>
+              <div class="char-fs-prop-row"><label>Jump Height</label><input type="number" id="prop-jumpHeight" class="prop-input" step="0.1" min="0.1" max="50" value="8.4" /></div>
+              <div class="char-fs-prop-row"><label>Gravity</label><input type="number" id="prop-gravity" class="prop-input" step="0.5" min="0.1" max="100" value="22" /></div>
+            </div>
+          </div>
+          <div class="char-fs-section">
+            <div class="char-fs-section-head"><span>Custom Animations</span></div>
+            <div class="char-fs-custom-anim-row">
+              <label class="file-label sm">
+                <input type="file" id="char-custom-anim-import" accept=".fbx,.glb,.gltf" hidden />
+                <span class="file-btn sm">Import Anim</span>
+              </label>
+              <span id="char-custom-anim-status" class="anim-status">none</span>
+            </div>
+            <div id="char-custom-anim-list" class="char-fs-list"></div>
+          </div>
+          <div class="char-fs-section">
+            <div class="char-fs-section-head"><span>Hotkeys</span></div>
+            <div id="char-hotkey-list" class="char-fs-hotkey-list"></div>
+            <button id="char-add-hotkey" class="bf-add" style="margin-top:6px;width:100%;">+ Add Hotkey</button>
+          </div>
+        </div>
+        <div class="char-fs-center">
+          <div class="char-fs-preview-wrap">
+            <canvas id="char-preview-canvas"></canvas>
+            <p class="char-fs-preview-hint" id="char-preview-hint">Select a character to preview</p>
+          </div>
+          <div id="char-preview-controls" class="char-fs-preview-controls">
+            <div class="char-fs-anim-btn-row">
+              <button id="anim-idle" class="anim-btn" data-state="idle">Idle</button>
+              <button id="anim-walk" class="anim-btn" data-state="walk">Walk</button>
+              <button id="anim-run" class="anim-btn" data-state="run">Run</button>
+              <button id="anim-jump" class="anim-btn" data-state="jump">Jump</button>
+            </div>
+            <div class="char-fs-anim-play-row">
+              <button id="anim-play" class="primary-btn">Play</button>
+              <button id="anim-stop" class="ghost-btn">Stop</button>
+            </div>
+          </div>
+        </div>
+        <div class="char-fs-right">
+          <div class="char-fs-section">
+            <div class="char-fs-section-head">
+              <span>Placed on Map</span>
+              <button id="char-place-btn" class="char-fs-add">+ Place</button>
+            </div>
+            <div id="char-instance-list" class="char-fs-list"></div>
+            <p class="char-fs-help">Press <b>Play</b> or <b>P</b> to control. <b>WASD</b> move, <b>Shift</b> sprint, <b>Space</b> jump, drag to look.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="version-modal" hidden>
+    <div class="modal-card version-card">
+      <div class="modal-head">
+        <span>Version History</span>
+        <button id="version-close" class="ghost">&times;</button>
+      </div>
+      <div class="modal-body" id="version-list"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="fork-modal" hidden>
+    <div class="modal-card fork-card">
+      <div class="modal-head">
+        <span>Fork Map</span>
+        <button id="fork-close" class="ghost">&times;</button>
+      </div>
+      <div class="modal-body fork-body">
+        <p>Create a new version based on the current state.</p>
+        <input type="text" id="fork-name" placeholder="New version name..." maxlength="40" />
+        <input type="text" id="fork-creator" placeholder="Your name..." maxlength="24" />
+        <button id="btn-confirm-fork" class="primary-btn">Create Fork</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.160.0",
+        "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="map.js?v=18"></script>
+</body>
+</html>
